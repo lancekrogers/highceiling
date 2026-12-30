@@ -1,0 +1,65 @@
+#!/bin/bash
+# atmos: a 7.1.4 sound output for every program, sent as Dolby Atmos over HDMI.
+# Based on bc250-atmos (MIT) from github.com/MastaG/linux-cachyos-bc250
+set -u
+HERE=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+DATA=${XDG_DATA_HOME:-$HOME/.local/share}/linux-atmos; STATE=${XDG_STATE_HOME:-$HOME/.local/state}/linux-atmos
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+UNIT=linux-atmos; FILES=(DolbyMatEnc.dll DolbyMatEngine.dll)
+say() { printf '%s\n' "$*"; }
+die() { printf 'atmos: %s\n' "$*" >&2; exit 1; }
+# The screen that takes MAT: prints "CARD_NUMBER CARD_ID OUTPUT ELD_FILE SCREEN". A PC can have several screens on one card.
+screen() {
+	local e n name line
+	for e in /proc/asound/card*/eld#*; do
+		grep -q '^eld_valid[[:space:]]*1' "$e" 2>/dev/null && grep -q '\[0xc\]' "$e" || continue
+		n=${e%/eld#*}; n=${n##*/card}; name=$(sed -n 's/^monitor_name[[:space:]]*//p' "$e")
+		line=$(LC_ALL=C aplay -l | grep -F "card $n: " | grep -F "[$name]") || continue
+		[[ $line =~ :\ HDMI\ ([0-9]+)\  ]] || continue
+		say "$n $(cat "/proc/asound/card$n/id") ${BASH_REMATCH[1]} $e $name"; return 0
+	done
+	return 1
+}
+sinks() { pactl list sinks short | cut -f2; }
+have_files() { local f; for f in "${FILES[@]}"; do [ -s "$DATA/$f" ] || return 1; done; }
+running() { systemctl --user is-active -q $UNIT; }
+restore() {
+	local p; p=$(cat "$STATE/previous" 2>/dev/null) || return 0
+	for _ in $(seq 40); do sinks | grep -qxF "$p" && { pactl set-default-sink "$p"; return 0; }; sleep .25; done
+	say "The earlier output ($p) has not come back yet."
+}
+case ${1:-} in
+setup)
+	[ $# -gt 1 ] || die "give the folder with ${FILES[*]}"
+	for f in "${FILES[@]}"; do [ -s "$2/$f" ] || die "$f is not in $2"; done
+	"$HERE/check-encoder-files.sh" "$2" || die "not a version we know: nothing was installed"
+	mkdir -p "$DATA"; for f in "${FILES[@]}"; do cp -- "$2/$f" "$DATA/$f" || exit 1; done
+	"$HERE/encoder.sh" setup || exit 1
+	# A tenth of a second of silence must come back as a stream.
+	made=$(head -c 230400 /dev/zero | timeout 60 "$HERE/encoder.sh" 2>"$DATA/setup.log" | wc -c)
+	[ "$made" -gt 0 ] || { cat "$DATA/setup.log" >&2; die "the encoder made nothing"; }
+	say "Ready. Turn it on with: atmos on" ;;
+on)
+	have_files || die "the two encoder files are missing: atmos setup FOLDER"
+	screen >/dev/null || die "no screen or receiver that takes Dolby MAT"
+	running && { say "Already on."; exit 0; }
+	mkdir -p "$STATE"; d=$(pactl get-default-sink); [ "$d" = atmos ] || say "$d" > "$STATE/previous"
+	"$HERE/encoder.sh" setup || exit 1
+	systemd-run --user -q --collect --unit=$UNIT -p KillMode=control-group -p TimeoutStopSec=5 "$HERE/atmos" run || exit 1
+	for _ in $(seq 60); do sinks | grep -qx atmos && break; sleep .25; done
+	sinks | grep -qx atmos || { systemctl --user stop $UNIT; restore; die "it did not start: journalctl --user -u $UNIT"; }
+	pactl set-default-sink atmos; say "On. Restart programs that were already playing." ;;
+off) systemctl --user stop $UNIT 2>/dev/null; restore; say "Off. Output: $(pactl get-default-sink)" ;;
+status)
+	running && say "Atmos:   on" || say "Atmos:   off"
+	say "Output:  $(pactl get-default-sink)"
+	s=$(screen) && say "Screen:  ${s#* * * * } takes Dolby MAT" || say "Screen:  none that takes Dolby MAT"
+	have_files && say "Encoder: files present" || say "Encoder: files missing (atmos setup FOLDER)" ;;
+run)
+	read -r n id out eld _ < <(screen) || exit 1
+	pw-reserve -n "Audio$n" -a "Dolby Atmos" -r -p 1000 >/dev/null 2>&1 & r=$!
+	trap 'kill $r 2>/dev/null' EXIT; sleep 1.2
+	"$HERE/spatial-sink" --layout 714 --latency "${ATMOS_BUFFER_MS:-100}" --watch "$eld" --encoder "exec '$HERE/encoder.sh'" \
+		--out "alsa:hdmi:CARD=$id,DEV=$out,AES0=0x06,AES1=0x82,AES2=0x00,AES3=0x0e" ;;
+*) say "atmos setup FOLDER | on | off | status"; exit 2 ;;
+esac

@@ -1,0 +1,4 @@
+DolbyMat*.dll
+*.msixbundle
+*.Msixbundle
+.build-wine/
