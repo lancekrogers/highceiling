@@ -14,7 +14,7 @@ Linux has no built-in way to send live sound as Dolby Atmos. highceiling adds an
 
 ```
 $ highceiling on
-On, at 50% volume. Restart programs that were already playing.
+On, at 80% volume. Restart programs that were already playing.
 
 $ highceiling status
 Atmos:   on
@@ -74,7 +74,7 @@ Setup checks that they are versions it knows, and that the encoder really produc
 | `highceiling status` | Shows what is on, and whether your screen can do it |
 | `highceiling setup FOLDER` | Installs the encoder files, once |
 
-The first time, it starts at 50% volume. After that it comes back as loud as you left it.
+The first time, it starts at 80% volume. After that it comes back as loud as you left it.
 
 It doesn't come back by itself after a restart yet: run `highceiling on` again.
 

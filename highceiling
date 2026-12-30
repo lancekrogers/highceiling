@@ -48,8 +48,8 @@ on)
 	systemd-run --user -q --collect --unit=$UNIT -p KillMode=control-group -p TimeoutStopSec=5 "$HERE/highceiling" run || exit 1
 	for _ in $(seq 60); do sinks | grep -qx $UNIT && break; sleep .25; done
 	sinks | grep -qx $UNIT || { systemctl --user stop $UNIT; restore; die "it did not start: journalctl --user -u $UNIT"; }
-	# Quiet the first time, and after that as loud as it was left.
-	v=$(cat "$STATE/volume" 2>/dev/null); [[ $v =~ ^[0-9]+%$ ]] || v=50%
+	# A little below full the first time, and after that as loud as it was left.
+	v=$(cat "$STATE/volume" 2>/dev/null); [[ $v =~ ^[0-9]+%$ ]] || v=80%
 	pactl set-sink-volume $UNIT "$v"
 	pactl set-default-sink $UNIT; say "On, at $v volume. Restart programs that were already playing." ;;
 off)
