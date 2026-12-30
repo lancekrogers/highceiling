@@ -48,8 +48,13 @@ on)
 	systemd-run --user -q --collect --unit=$UNIT -p KillMode=control-group -p TimeoutStopSec=5 "$HERE/highceiling" run || exit 1
 	for _ in $(seq 60); do sinks | grep -qx $UNIT && break; sleep .25; done
 	sinks | grep -qx $UNIT || { systemctl --user stop $UNIT; restore; die "it did not start: journalctl --user -u $UNIT"; }
-	pactl set-default-sink $UNIT; say "On. Restart programs that were already playing." ;;
-off) systemctl --user stop $UNIT 2>/dev/null; restore; say "Off. Output: $(pactl get-default-sink)" ;;
+	# Quiet the first time, and after that as loud as it was left.
+	v=$(cat "$STATE/volume" 2>/dev/null); [[ $v =~ ^[0-9]+%$ ]] || v=50%
+	pactl set-sink-volume $UNIT "$v"
+	pactl set-default-sink $UNIT; say "On, at $v volume. Restart programs that were already playing." ;;
+off)
+	if running; then mkdir -p "$STATE"; pactl get-sink-volume $UNIT 2>/dev/null | grep -o '[0-9]*%' | head -1 > "$STATE/volume"; fi
+	systemctl --user stop $UNIT 2>/dev/null; restore; say "Off. Output: $(pactl get-default-sink)" ;;
 status)
 	running && say "Atmos:   on" || say "Atmos:   off"
 	say "Output:  $(pactl get-default-sink)"
