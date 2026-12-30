@@ -1,4 +1,4 @@
-/* matpipe MASK CHANNELS [480] [noobject] < float32 48 kHz interleaved > MAT (IEC 61937, 8 ch 192 kHz S16). Runs under Wine; loads the owner's own encoder files, which are not part of this folder. Build: winegcc -b x86_64-windows -o matpipe-atmos.exe matpipe.c -lole32 -lcombase */
+/* matpipe MASK CHANNELS [480] [noobject] < float32 48 kHz interleaved > MAT (IEC 61937, 8 ch 192 kHz S16). Runs under Wine; loads the owner's own encoder files, which are not part of this folder. Build: winegcc -b x86_64-windows -o matpipe.exe matpipe.c -lole32 -lcombase */
 #include <windows.h>
 #include <objbase.h>
 #include <winstring.h>

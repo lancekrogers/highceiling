@@ -1,6 +1,6 @@
 /* spatial-sink: a 7.1.4 (or 7.1) output for every program, whose sound goes through an encoder and out bit-exact.
  *
- *   programs -> PipeWire sink "atmos" (12 ch float, 48 kHz) -> ring -> encoder process (pipes) -> HDMI or a file
+ *   programs -> PipeWire sink "highceiling" (12 ch float, 48 kHz) -> ring -> encoder process (pipes) -> HDMI or a file
  *
  * The output sets the pace (HDMI has its own clock); the sink's resampler follows it, so nothing runs empty or over.
  * The encoder is any program that reads 480-frame blocks of float32 on stdin and answers each with BYTES bytes.
@@ -264,7 +264,7 @@ int main(int argc, char **argv)
 {
 	static const uint32_t p714[] = {SPA_AUDIO_CHANNEL_FL, SPA_AUDIO_CHANNEL_FR, SPA_AUDIO_CHANNEL_FC, SPA_AUDIO_CHANNEL_LFE, SPA_AUDIO_CHANNEL_SL, SPA_AUDIO_CHANNEL_SR,
 		SPA_AUDIO_CHANNEL_RL, SPA_AUDIO_CHANNEL_RR, SPA_AUDIO_CHANNEL_TFL, SPA_AUDIO_CHANNEL_TFR, SPA_AUDIO_CHANNEL_TRL, SPA_AUDIO_CHANNEL_TRR};
-	const char *name = "atmos"; g.nch = 12; g.latency_ms = 40; g.limited = 1;
+	const char *name = "highceiling"; g.nch = 12; g.latency_ms = 40; g.limited = 1;
 	for (int i = 1; i + 1 < argc; i += 2) {
 		const char *a = argv[i], *v = argv[i + 1];
 		if (!strcmp(a, "--layout")) g.nch = strcmp(v, "71") ? 12 : 8;
@@ -314,7 +314,7 @@ int main(int argc, char **argv)
 	g.loop = pw_thread_loop_new("spatial-sink", NULL);
 	g.stream = pw_stream_new_simple(pw_thread_loop_get_loop(g.loop), name, pw_properties_new(
 		PW_KEY_MEDIA_TYPE, "Audio", PW_KEY_MEDIA_CLASS, "Audio/Sink", PW_KEY_NODE_NAME, name,
-		PW_KEY_NODE_DESCRIPTION, g.nch == 12 ? "Atmos 7.1.4" : "7.1", PW_KEY_NODE_VIRTUAL, "true",
+		PW_KEY_NODE_DESCRIPTION, g.nch == 12 ? "High Ceiling 7.1.4" : "7.1", PW_KEY_NODE_VIRTUAL, "true",
 		PW_KEY_PRIORITY_SESSION, "1", /* never the default by itself */
 		PW_KEY_NODE_LATENCY, "480/48000", NULL), &events, NULL);
 	uint8_t buf[1024]; struct spa_pod_builder b = SPA_POD_BUILDER_INIT(buf, sizeof buf);
