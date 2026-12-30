@@ -78,6 +78,12 @@ Setup checks that they are versions it knows, and that the encoder really produc
 
 It doesn't come back by itself after a restart yet: run `highceiling on` again.
 
+## Games and films
+
+**Games:** turn it on, then start the game. A game has to make height sound itself, and some do when they see an output with twelve channels. The author of bc250-atmos got all four overhead channels from Cyberpunk 2077 through Proton. Games that place sounds as moving objects are not covered: Proton doesn't support those.
+
+**Films that already have Atmos:** turn it **off**, and let the player pass the film's own Atmos through untouched. Kodi and mpv can do that. Played through highceiling, the player decodes the film first, and the overhead sound is usually lost.
+
 ## Good to know
 
 - **A program has to send height sound for you to hear any.** It needs to play 7.1.4 sound. Stereo and 5.1 play too, but nothing is moved overhead.
